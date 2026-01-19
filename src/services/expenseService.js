@@ -99,7 +99,20 @@ export const expenseService = {
         }
 
         // 3. Fetch Profiles for return value
-        return await expenseService.getAccountById(account.id);
+        const { data: profiles } = await supabase
+            .from('profiles')
+            .select('*')
+            .in('id', allMemberIds);
+
+        return {
+            ...account,
+            members: profiles?.map(p => ({
+                id: p.id,
+                name: p.full_name,
+                avatar: p.avatar_url
+            })) || [],
+            member_ids: allMemberIds
+        };
     },
 
     updateAccount: async (accountId, updates) => {
@@ -275,40 +288,42 @@ export const expenseService = {
     },
 
     addExpense: async (expenseData) => {
-        // 1. Insert Expense
-        const { data: expense, error: expError } = await supabase
-            .from('expenses')
-            .insert({
-                account_id: expenseData.account_id,
-                created_by: (await supabase.auth.getUser()).data.user.id,
-                title: expenseData.title,
-                amount: expenseData.amount,
-                date: expenseData.date
-            })
-            .select()
-            .single();
-
-        if (expError) throw expError;
-
-        // 2. Insert Shares
-        const shares = expenseData.shares.map(s => ({
-            expense_id: expense.id,
+        // 1. Mapea y prepara las cuotas al formato JSONB que espera la función RPC
+        const sharesJson = expenseData.shares.map(s => ({
             user_id: s.user_id,
             amount: s.amount,
             status: s.status
         }));
 
-        const { data: createdShares, error: shareError } = await supabase
-            .from('expense_shares')
-            .insert(shares)
-            .select();
+        // 2. Llama a la función RPC para ejecutar la transacción atómica
+        const { data: newExpense, error: rpcError } = await supabase.rpc('create_expense_with_shares', {
+            _account_id: expenseData.account_id,
+            _title: expenseData.title,
+            _amount: expenseData.amount,
+            _date: expenseData.date,
+            _shares: sharesJson
+        });
 
-        if (shareError) throw shareError;
+        if (rpcError) throw rpcError;
 
-        return {
-            ...expense,
-            shares: createdShares
-        };
+        // 3. Obtener el objeto completo: La RPC solo devuelve el objeto expenses básico.
+        // Refetcheamos para obtener los shares con los datos de perfil asociados.
+        const { data: expenses, error: fetchError } = await supabase
+            .from('expenses')
+            .select(`
+                *,
+                shares:expense_shares(
+                    *,
+                    user:profiles(*)
+                )
+            `)
+            // Usamos el ID devuelto por la RPC
+            .eq('id', newExpense.id)
+            .single();
+
+        if (fetchError) throw fetchError;
+
+        return expenses;
     },
 
     updateExpense: async (expenseId, updates) => {

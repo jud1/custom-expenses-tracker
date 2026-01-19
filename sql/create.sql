@@ -125,6 +125,58 @@ CREATE TRIGGER before_expense_status_update
   FOR EACH ROW EXECUTE PROCEDURE public.check_expense_archive_status();
 
 
+-- Función RPC: Crea un expense y sus expense_shares asociados de forma atómica.
+CREATE OR REPLACE FUNCTION public.create_expense_with_shares(
+    _account_id uuid,
+    _title text,
+    _amount numeric,
+    _date date,
+    _shares jsonb  -- Array de objetos: [{ user_id: uuid, amount: numeric, status: text }]
+)
+RETURNS public.expenses  -- Retornará el objeto expense completo
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+    new_expense public.expenses;
+    current_user_id uuid := auth.uid();
+BEGIN
+    -- 1. VERIFICACIÓN DE SEGURIDAD
+    -- Asegura que el usuario autenticado sea un miembro activo de la cuenta
+    IF NOT public.is_member_active(_account_id, current_user_id) THEN
+        RAISE EXCEPTION 'El usuario no es un miembro activo de la cuenta %', _account_id;
+    END IF;
+
+    -- INICIO DE LA TRANSACCIÓN ATÓMICA
+    
+    -- 2. INSERTAR EL GASTO PRINCIPAL
+    INSERT INTO public.expenses (account_id, created_by, title, amount, date)
+    VALUES (_account_id, current_user_id, _title, _amount, _date)
+    RETURNING * INTO new_expense;
+
+    -- 3. VALIDAR CUOTAS
+    IF jsonb_array_length(_shares) = 0 THEN
+        RAISE EXCEPTION 'Se debe especificar al menos una cuota (share) para el gasto.';
+    END IF;
+
+    -- 4. INSERTAR LAS CUOTAS ASOCIADAS
+    INSERT INTO public.expense_shares (expense_id, user_id, amount, status)
+    SELECT
+        new_expense.id,
+        (share->>'user_id')::uuid,
+        (share->>'amount')::numeric,
+        (share->>'status')::public.share_status
+    FROM
+        jsonb_array_elements(_shares) AS share;
+        
+    -- FIN DE LA TRANSACCIÓN (COMMIT implícito si no hay EXCEPTION)
+    
+    -- 5. RETORNAR EL NUEVO GASTO
+    RETURN new_expense;
+END;
+$$;
+
+
 -- #############################################
 -- # 3. RLS POLICIES (POLÍTICAS CORREGIDAS)
 -- #############################################
@@ -192,6 +244,7 @@ CREATE POLICY "Allow user to update own status" ON public.account_members
 
 
 -- 3.4. POLÍTICAS PARA EXPENSES (CRUD solo para miembros activos)
+-- NOTA: Ahora confiamos en la RPC para la INSERCIÓN, pero las políticas de RLS siguen siendo necesarias para UPDATE, DELETE y SELECT.
 CREATE POLICY "Allow active members to manage expenses" ON public.expenses
   FOR ALL TO authenticated
   USING (public.is_member_active(account_id, auth.uid()))
@@ -218,4 +271,4 @@ CREATE POLICY "Allow active members to read expense shares" ON public.expense_sh
     EXISTS (SELECT 1 FROM public.expenses WHERE expenses.id = expense_id AND public.is_member_active(expenses.account_id, auth.uid()))
   );
 
-SELECT '✅ Base de datos restaurada con correcciones de RLS.' AS status;
+SELECT '✅ Base de datos restaurada con correcciones de RLS y función atómica de gastos.' AS status;
