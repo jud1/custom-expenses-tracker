@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, DollarSign, Tag, Users } from 'lucide-react';
+import { X, Calendar, DollarSign, Tag, Users, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { UserAvatar } from '../UserAvatar';
 
@@ -12,6 +12,22 @@ export function AddExpenseModal({ isOpen, onClose, onAdd, onUpdate, users, expen
 
   // Only allow ACCEPTED members to be involved in expenses
   const eligibleUsers = users.filter(u => u.status === 'ACCEPTED');
+
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    if (isOpen) {
+      window.addEventListener('keydown', handleEscape);
+    }
+
+    return () => {
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -81,11 +97,16 @@ export function AddExpenseModal({ isOpen, onClose, onAdd, onUpdate, users, expen
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+    >
       <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
         <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-800">{expenseToEdit ? 'Edit Expense' : 'New Expense'}</h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <h2 id="modal-title" className="text-xl font-bold text-gray-800">{expenseToEdit ? 'Edit Expense' : 'New Expense'}</h2>
+          <button onClick={onClose} aria-label="Close modal" className="p-2 hover:bg-gray-100 rounded-full transition-colors">
             <X size={20} className="text-gray-500" />
           </button>
         </div>
@@ -96,6 +117,7 @@ export function AddExpenseModal({ isOpen, onClose, onAdd, onUpdate, users, expen
             <div className="relative">
               <Tag className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
               <input
+                autoFocus
                 required
                 type="text"
                 value={title}
@@ -147,6 +169,7 @@ export function AddExpenseModal({ isOpen, onClose, onAdd, onUpdate, users, expen
                     key={user.id}
                     type="button"
                     onClick={() => toggleParticipant(user.id)}
+                    aria-pressed={isSelected}
                     className={cn(
                       "flex-shrink-0 min-w-[100px] flex items-center justify-center gap-2 py-2 px-3 rounded-xl border transition-all",
                       isSelected
@@ -177,9 +200,14 @@ export function AddExpenseModal({ isOpen, onClose, onAdd, onUpdate, users, expen
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-primary hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-primary/30 transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed"
+            className="w-full bg-primary hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-primary/30 transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            {isSubmitting ? 'Saving...' : (expenseToEdit ? 'Update Expense' : 'Add Expense')}
+            {isSubmitting ? (
+              <>
+                <Loader2 className="animate-spin" size={20} />
+                <span>Saving...</span>
+              </>
+            ) : (expenseToEdit ? 'Update Expense' : 'Add Expense')}
           </button>
         </form>
       </div>
