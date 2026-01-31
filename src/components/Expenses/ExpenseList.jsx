@@ -133,6 +133,7 @@ export function ExpenseList({ expenses, onEdit, onToggleShare, onDelete, onDelet
                             checked={expenses.length > 0 && selectedExpenses.length === expenses.length}
                             onChange={toggleAll}
                             className="rounded border-gray-300 text-primary focus:ring-primary"
+                            aria-label="Select all expenses"
                         />
                     </div>
                     <div className="col-span-4">Description</div>
@@ -158,6 +159,7 @@ export function ExpenseList({ expenses, onEdit, onToggleShare, onDelete, onDelet
                                         checked={selectedExpenses.includes(expense.id)}
                                         onChange={() => toggleSelection(expense.id)}
                                         className="rounded border-gray-300 text-primary focus:ring-primary"
+                                        aria-label={`Select expense: ${expense.title}`}
                                     />
                                 </div>
                                 <div className="col-span-4">
@@ -200,12 +202,14 @@ export function ExpenseList({ expenses, onEdit, onToggleShare, onDelete, onDelet
                                     <button
                                         onClick={() => onEdit(expense)}
                                         className="p-1.5 text-gray-400 hover:text-primary hover:bg-indigo-50 rounded-lg transition-colors"
+                                        aria-label={`Edit expense: ${expense.title}`}
                                     >
                                         <Edit2 size={16} />
                                     </button>
                                     <button
                                         onClick={() => handleDeleteClick(expense.id)}
                                         className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                        aria-label={`Delete expense: ${expense.title}`}
                                     >
                                         <Trash2 size={16} />
                                     </button>
@@ -213,6 +217,7 @@ export function ExpenseList({ expenses, onEdit, onToggleShare, onDelete, onDelet
                                         onClick={() => handleArchiveClick(expense.id)}
                                         className="p-1.5 text-gray-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-colors"
                                         title="Archive"
+                                        aria-label={`Archive expense: ${expense.title}`}
                                     >
                                         <Archive size={16} />
                                     </button>
@@ -228,6 +233,7 @@ export function ExpenseList({ expenses, onEdit, onToggleShare, onDelete, onDelet
                                             checked={selectedExpenses.includes(expense.id)}
                                             onChange={() => toggleSelection(expense.id)}
                                             className="mt-1 rounded border-gray-300 text-primary focus:ring-primary"
+                                            aria-label={`Select expense: ${expense.title}`}
                                         />
                                         <div>
                                             <h4 className="font-medium text-gray-900 line-clamp-1">{expense.title}</h4>
@@ -265,18 +271,21 @@ export function ExpenseList({ expenses, onEdit, onToggleShare, onDelete, onDelet
                                         <button
                                             onClick={() => onEdit(expense)}
                                             className="p-2 text-gray-400 hover:text-primary hover:bg-indigo-50 rounded-lg transition-colors"
+                                            aria-label={`Edit expense: ${expense.title}`}
                                         >
                                             <Edit2 size={18} />
                                         </button>
                                         <button
                                             onClick={() => handleDeleteClick(expense.id)}
                                             className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                            aria-label={`Delete expense: ${expense.title}`}
                                         >
                                             <Trash2 size={18} />
                                         </button>
                                         <button
                                             onClick={() => handleArchiveClick(expense.id)}
                                             className="p-2 text-gray-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-colors"
+                                            aria-label={`Archive expense: ${expense.title}`}
                                         >
                                             <Archive size={18} />
                                         </button>

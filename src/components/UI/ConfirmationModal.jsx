@@ -5,7 +5,13 @@ export function ConfirmationModal({ isOpen, onClose, onConfirm, title, message, 
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirmation-title"
+            aria-describedby="confirmation-desc"
+        >
             <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
                 <div className="p-6">
                     <div className="flex items-center justify-between mb-4">
@@ -15,16 +21,17 @@ export function ConfirmationModal({ isOpen, onClose, onConfirm, title, message, 
                         <button
                             onClick={onClose}
                             className="p-2 text-gray-400 hover:bg-gray-100 rounded-full transition-colors"
+                            aria-label="Close"
                         >
                             <X size={20} />
                         </button>
                     </div>
 
-                    <h3 className="text-xl font-bold text-gray-900 mb-2">
+                    <h3 id="confirmation-title" className="text-xl font-bold text-gray-900 mb-2">
                         {title}
                     </h3>
 
-                    <p className="text-gray-500 mb-6">
+                    <p id="confirmation-desc" className="text-gray-500 mb-6">
                         {message}
                     </p>
 
