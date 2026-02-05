@@ -15,6 +15,7 @@ export function ConfirmationModal({ isOpen, onClose, onConfirm, title, message, 
                         <button
                             onClick={onClose}
                             className="p-2 text-gray-400 hover:bg-gray-100 rounded-full transition-colors"
+                            aria-label="Close modal"
                         >
                             <X size={20} />
                         </button>

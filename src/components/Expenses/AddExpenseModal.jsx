@@ -85,7 +85,7 @@ export function AddExpenseModal({ isOpen, onClose, onAdd, onUpdate, users, expen
       <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
         <div className="p-6 border-b border-gray-100 flex items-center justify-between">
           <h2 className="text-xl font-bold text-gray-800">{expenseToEdit ? 'Edit Expense' : 'New Expense'}</h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors" aria-label="Close modal">
             <X size={20} className="text-gray-500" />
           </button>
         </div>
@@ -147,6 +147,8 @@ export function AddExpenseModal({ isOpen, onClose, onAdd, onUpdate, users, expen
                     key={user.id}
                     type="button"
                     onClick={() => toggleParticipant(user.id)}
+                    aria-pressed={isSelected}
+                    aria-label={isSelected ? `Remove ${user.name} from expense` : `Include ${user.name} in expense`}
                     className={cn(
                       "flex-shrink-0 min-w-[100px] flex items-center justify-center gap-2 py-2 px-3 rounded-xl border transition-all",
                       isSelected
